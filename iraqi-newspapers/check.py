@@ -31,6 +31,8 @@ PAPERS = {
  'nasiriyah': ('https://nasiriyah.org/ar/', r'/ar/post/[0-9]+'),
  'pukmedia': ('https://www.pukmedia.com/AR/Home', r'(?i)/AR/Details/[0-9]+'),
 }
+# These answer readers but show an empty page to the machines this check runs on.
+UNSEEN_FROM_AFAR = {'tareeq'}
 def get(url, patience=25):
     request = urllib.request.Request(urllib.parse.quote(url, safe=":/?&=%#+,;@~!$'()*"), headers={'User-Agent': UA, 'Accept': 'text/html,application/xml'})
     with urllib.request.urlopen(request, timeout=patience, context=ssl.create_default_context()) as answer:
@@ -43,7 +45,10 @@ def look(paper):
             at, page = get(front)
             found = [html.unescape(x) for x in re.findall(r'(?:href=["\']|<link>)\s*([^"\'<\s]+)', page)]
             links = list(dict.fromkeys(u for u in (urllib.parse.urljoin(at, x) for x in found) if re.search(story, u)))
-            if len(links) < 3: problem = f'opens, but shows only {len(links)} stories (design changed?) {at}'
+            if len(links) < 3:
+                title = re.sub(r'\s+', ' ', html.unescape(''.join(re.findall(r'<title[^>]*>(.*?)</title>', page, re.S)[:1]))).strip()[:60]
+                problem = f'opens, but shows only {len(links)} stories (design changed?) {at} [{len(page)} characters, "{title}"]'
+                if paper in UNSEEN_FROM_AFAR and not links: return paper, None, 'cannot be judged from here: ' + problem
             else: return paper, True, f'{len(links)} stories'
         except urllib.error.HTTPError as failure:
             # Some sites turn robots away and still serve readers: nothing can be said from here.
