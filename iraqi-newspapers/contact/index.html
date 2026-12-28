@@ -90,11 +90,13 @@ const sections = [...document.querySelectorAll('section')], tongues = [...docume
 const address = ['moc.liamg', 'dadhgab.sppa'].map(part => [...part].reverse().join('')).reverse().join(String.fromCharCode(64));
 for (const a of document.querySelectorAll('.mail')) {
   a.textContent = address;
+  // The app's name as the subject lets the developer's mail tell a reader's letter from spam.
+  const subject = encodeURIComponent(a.closest('section').querySelector('h1').textContent);
   a.classList.add('ready');
   a.tabIndex = 0;
   a.setAttribute('role', 'link');
   // The way to write opens only under a person's own finger or key, never to a program that reads or presses the page.
-  const write = event => { if (event.isTrusted && String(getSelection()) === '') location.href = 'mail' + 'to:' + address; };
+  const write = event => { if (event.isTrusted && String(getSelection()) === '') location.href = 'mail' + 'to:' + address + '?subject=' + subject; };
   a.addEventListener('click', write);
   a.addEventListener('keydown', event => { if (event.key === 'Enter') write(event); });
 }
